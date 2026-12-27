@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KeyVault — Checkout</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .checkout-page { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+
+  .step-indicator {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    margin-bottom: 3rem;
+    position: relative;
+  }
+
+  .step-indicator::before {
+    content: '';
+    position: absolute;
+    top: 20px;
+    left: 25%;
+    right: 25%;
+    height: 2px;
+    background: var(--border);
+  }
+
+  .step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1;
+    position: relative;
+    z-index: 1;
+  }
+
+  .step-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    transition: all 0.3s;
+  }
+
+  .step.active .step-circle {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg-deep);
+    box-shadow: 0 0 16px var(--accent-glow);
+  }
+
+  .step.done .step-circle {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+  }
+
+  .step-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .step.active .step-label { color: var(--accent); }
+  .step.done .step-label { color: var(--green); }
+
+  .checkout-grid {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  .checkout-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.4s ease;
+  }
+
+  .checkout-section h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .form-row { display: flex; gap: 0.75rem; margin-bottom: 0.75rem; }
+  .form-row .form-group { flex: 1; }
+  .form-group { margin-bottom: 0.75rem; }
+  .form-group label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem; font-weight: 500; }
+  .form-group .input { width: 100%; }
+  .form-group .error { font-size: 0.8rem; color: var(--red); margin-top: 0.25rem; display: none; }
+  .form-group.has-error .error { display: block; }
+  .form-group.has-error .input { border-color: var(--red); }
+
+  .payment-methods {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .payment-method {
+    padding: 1rem;
+    background: var(--bg-input);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all var(--transition);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .payment-method:hover { border-color: var(--text-muted); }
+  .payment-method.selected { border-color: var(--accent); background: var(--accent-glow); }
+
+  .payment-method .pm-icon {
+    width: 36px;
+    height: 24px;
+    background: var(--bg-card);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+
+  .payment-method .pm-name { font-weight: 600; font-size: 0.9rem; }
+
+  .order-summary {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    position: sticky;
+    top: 80px;
+  }
+
+  .order-summary h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+  }
+
+  .order-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .order-item:last-child { border-bottom: none; }
+
+  .order-item img {
+    width: 60px;
+    height: 28px;
+    object-fit: cover;
+    border-radius: 4px;
+    background: var(--bg-input);
+  }
+
+  .order-item .item-info { flex: 1; min-width: 0; }
+  .order-item .item-name { font-weight: 600; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .order-item .item-price { font-family: var(--font-display); font-weight: 700; color: var(--accent); font-size: 0.9rem; }
+
+  .order-item .remove-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 4px;
+    transition: color 0.15s;
+  }
+
+  .order-item .remove-btn:hover { color: var(--red); }
+
+  .promo-row {
+    display: flex;
+    gap: 0.5rem;
+    margin: 1rem 0;
+  }
+
+  .promo-row .input { flex: 1; }
+
+  .promo-feedback {
+    font-size: 0.8rem;
+    margin-bottom: 0.5rem;
+    display: none;
+  }
+
+  .promo-feedback.valid { display: block; color: var(--green); }
+  .promo-feedback.invalid { display: block; color: var(--red); }
+
+  .summary-totals { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+    color: var(--text-dim);
+  }
+
+  .summary-row.total {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text);
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+    margin-top: 0.75rem;
+  }
+
+  .summary-row.total .amount {
+    font-family: var(--font-display);
+    color: var(--accent);
+  }
+
+  .checkout-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+
+  .checkout-actions .btn { flex: 1; justify-content: center; padding: 0.85rem; font-size: 1rem; }
+
+  .confirmation {
+    text-align: center;
+    padding: 4rem 2rem;
+    animation: scaleIn 0.4s ease;
+  }
+
+  .checkmark-circle {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: var(--green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+    animation: checkPop 0.5s ease;
+  }
+
+  @keyframes checkPop {
+    0% { transform: scale(0); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+
+  .confirmation h2 {
+    font-family: var(--font-display);
+    font-size: 1.8rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .confirmation .order-number {
+    font-family: monospace;
+    font-size: 1.1rem;
+    color: var(--accent);
+    background: var(--bg-card);
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-sm);
+    display: inline-block;
+    margin: 1rem 0;
+    border: 1px solid var(--border);
+  }
+
+  .confirmation .receipt-items {
+    max-width: 500px;
+    margin: 2rem auto;
+    text-align: left;
+  }
+
+  .empty-cart {
+    text-align: center;
+    padding: 6rem 2rem;
+  }
+
+  .empty-cart svg { color: var(--text-muted); margin-bottom: 1rem; }
+  .empty-cart h2 { color: var(--text-dim); margin-bottom: 0.5rem; }
+  .empty-cart p { color: var(--text-muted); margin-bottom: 1.5rem; }
+
+  .saved-cards {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .saved-cards h4 { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .saved-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 0.5rem;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+
+  .saved-card:hover { border-color: var(--text-muted); }
+  .saved-card .card-number { font-family: monospace; font-size: 0.85rem; color: var(--text-dim); }
+  .saved-card .card-type { font-size: 0.75rem; color: var(--text-muted); }
+
+  .demo-banner {
+    background: rgba(245,158,11,0.1);
+    border: 1px solid rgba(245,158,11,0.3);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 1rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.85rem;
+    color: #f59e0b;
+    text-align: center;
+  }
+
+  @media (max-width: 768px) {
+    .checkout-grid { grid-template-columns: 1fr; }
+    .payment-methods { grid-template-columns: 1fr; }
+    .order-summary { position: static; }
+    .form-row { flex-direction: column; }
+  }
+
+  @media print {
+    nav, .demo-banner, .step-indicator, .checkout-actions, .back-to-top { display: none !important; }
+    body { background: white; color: black; }
+    .confirmation { padding: 2rem; }
+    .checkmark-circle { background: #22c55e !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .receipt-items { border: 1px solid #ddd !important; background: white !important; }
+    .receipt-items * { color: black !important; }
+    .order-number { background: #f5f5f5 !important; border-color: #ddd !important; }
+  }
+</style>
+</head>
+<body>
+<nav></nav>
+
+<div class="checkout-page">
+  <div class="demo-banner">
+    DEMO CHECKOUT — This is a UI demonstration. No real payment will be processed. No card data is transmitted.
+  </div>
+
+  <div class="step-indicator" id="step-indicator">
+    <div class="step active" data-step="1"><div class="step-circle">1</div><div class="step-label">Cart</div></div>
+    <div class="step" data-step="2"><div class="step-circle">2</div><div class="step-label">Payment</div></div>
+    <div class="step" data-step="3"><div class="step-circle">3</div><div class="step-label">Confirmation</div></div>
+  </div>
+
+  <div id="step-content"></div>
+</div>
+
+<script src="app.js"></script>
+<script>
+let currentStep = 1;
+let selectedPayment = 'card';
+let promoApplied = false;
+let orderNumber = '';
+
+function renderStep() {
+  const steps = document.querySelectorAll('.step');
+  steps.forEach(s => {
+    const n = parseInt(s.dataset.step);
+    s.classList.remove('active', 'done');
+    if (n === currentStep) s.classList.add('active');
+    else if (n < currentStep) { s.classList.add('done'); s.querySelector('.step-circle').innerHTML = ICONS.check; }
+  });
+
+  const content = document.getElementById('step-content');
+  if (currentStep === 1) renderCart(content);
+  else if (currentStep === 2) renderPayment(content);
+  else if (currentStep === 3) renderConfirmation(content);
+}
+
+function renderCart(container) {
+  const cart = getCart();
+  if (cart.length === 0) {
+    container.innerHTML = `
+      <div class="empty-cart">
+        ${ICONS.emptyBox}
+        <h2>Your cart is empty</h2>
+        <p>Browse the marketplace to add games.</p>
+        <a href="market.html" class="btn btn-primary">Browse Marketplace</a>
+      </div>`;
+    return;
+  }
+
+  const total = getCartTotal();
+  const discount = promoApplied ? total * 0.1 : 0;
+
+  container.innerHTML = `
+    <div class="checkout-grid">
+      <div>
+        <div class="checkout-section">
+          <h3>${ICONS.cart} Your Cart (${cart.length} item${cart.length !== 1 ? 's' : ''})</h3>
+          ${cart.map(c => `
+            <div class="order-item">
+              <img src="${getHeaderUrl(c.appid)}" alt="${esc(c.game)}" onerror="this.style.background='var(--bg-card)'">
+              <div class="item-info"><div class="item-name">${esc(c.game)}</div></div>
+              <div class="item-price">${formatPrice(c.price)}</div>
+              <button class="remove-btn" onclick="removeItem(${c.appid})" title="Remove">${ICONS.trash}</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div>
+        <div class="order-summary">
+          <h3>Order Summary</h3>
+          <div class="promo-row">
+            <input class="input" id="promo-input" placeholder="Promo code">
+            <button class="btn btn-secondary" onclick="applyPromo()">Apply</button>
+          </div>
+          <div class="promo-feedback" id="promo-feedback"></div>
+          <div class="summary-totals">
+            <div class="summary-row"><span>Subtotal</span><span>${formatPrice(total)}</span></div>
+            ${promoApplied ? `<div class="summary-row" style="color:var(--green)"><span>Discount (10%)</span><span>-${formatPrice(discount)}</span></div>` : ''}
+            <div class="summary-row total"><span>Total</span><span class="amount">${formatPrice(total - discount)}</span></div>
+          </div>
+          <div class="checkout-actions">
+            <a href="market.html" class="btn btn-secondary">Continue Shopping</a>
+            <button class="btn btn-primary" onclick="goToPayment()">Proceed to Payment</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function removeItem(appid) {
+  removeFromCart(appid);
+  renderStep();
+}
+
+function applyPromo() {
+  const code = document.getElementById('promo-input').value.trim().toUpperCase();
+  const feedback = document.getElementById('promo-feedback');
+  if (code === 'KEYVAULT10') {
+    promoApplied = true;
+    feedback.className = 'promo-feedback valid';
+    feedback.textContent = 'Promo code applied! 10% discount.';
+    renderStep();
+  } else if (code) {
+    feedback.className = 'promo-feedback invalid';
+    feedback.textContent = 'Invalid promo code.';
+  }
+}
+
+function goToPayment() {
+  currentStep = 2;
+  renderStep();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderPayment(container) {
+  const cart = getCart();
+  const total = getCartTotal();
+  const discount = promoApplied ? total * 0.1 : 0;
+
+  container.innerHTML = `
+    <div class="checkout-grid">
+      <div>
+        <div class="checkout-section">
+          <h3>Payment Method</h3>
+          <div class="payment-methods">
+            <div class="payment-method ${selectedPayment === 'card' ? 'selected' : ''}" onclick="selectPayment('card')">
+              <div class="pm-icon">VISA</div>
+              <div class="pm-name">Credit / Debit Card</div>
+            </div>
+            <div class="payment-method ${selectedPayment === 'paypal' ? 'selected' : ''}" onclick="selectPayment('paypal')">
+              <div class="pm-icon">PP</div>
+              <div class="pm-name">PayPal</div>
+            </div>
+            <div class="payment-method ${selectedPayment === 'apple' ? 'selected' : ''}" onclick="selectPayment('apple')">
+              <div class="pm-icon" style="font-size:0.9rem">&#63743;</div>
+              <div class="pm-name">Apple Pay</div>
+            </div>
+            <div class="payment-method ${selectedPayment === 'google' ? 'selected' : ''}" onclick="selectPayment('google')">
+              <div class="pm-icon">G</div>
+              <div class="pm-name">Google Pay</div>
+            </div>
+          </div>
+
+          ${selectedPayment === 'card' ? renderCardForm() : ''}
+          ${selectedPayment === 'paypal' ? '<p style="color:var(--text-dim);text-align:center;padding:2rem">You will be redirected to PayPal to complete payment.</p>' : ''}
+          ${selectedPayment === 'apple' ? '<p style="color:var(--text-dim);text-align:center;padding:2rem">Confirm with Apple Pay on your device.</p>' : ''}
+          ${selectedPayment === 'google' ? '<p style="color:var(--text-dim);text-align:center;padding:2rem">Confirm with Google Pay on your device.</p>' : ''}
+        </div>
+
+        <div class="checkout-section">
+          <h3>Billing Address</h3>
+          <div class="form-row">
+            <div class="form-group"><label>First Name</label><input class="input" id="bfirst" placeholder="John"></div>
+            <div class="form-group"><label>Last Name</label><input class="input" id="blast" placeholder="Doe"></div>
+          </div>
+          <div class="form-group"><label>Address</label><input class="input" id="baddress" placeholder="123 Main St"></div>
+          <div class="form-row">
+            <div class="form-group"><label>City</label><input class="input" id="bcity" placeholder="New York"></div>
+            <div class="form-group"><label>Postal Code</label><input class="input" id="bpostal" placeholder="10001"></div>
+          </div>
+          <div class="form-group">
+            <label>Country</label>
+            <select class="input" id="bcountry">
+              <option value="US">United States</option>
+              <option value="GB">United Kingdom</option>
+              <option value="CA">Canada</option>
+              <option value="DE">Germany</option>
+              <option value="FR">France</option>
+              <option value="RO">Romania</option>
+              <option value="JP">Japan</option>
+              <option value="AU">Australia</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="order-summary">
+          <h3>Order Summary</h3>
+          ${cart.map(c => `
+            <div class="order-item">
+              <img src="${getHeaderUrl(c.appid)}" alt="${esc(c.game)}">
+              <div class="item-info"><div class="item-name">${esc(c.game)}</div></div>
+              <div class="item-price">${formatPrice(c.price)}</div>
+            </div>
+          `).join('')}
+          <div class="summary-totals">
+            <div class="summary-row"><span>Subtotal</span><span>${formatPrice(total)}</span></div>
+            ${promoApplied ? `<div class="summary-row" style="color:var(--green)"><span>Discount (10%)</span><span>-${formatPrice(discount)}</span></div>` : ''}
+            <div class="summary-row total"><span>Total</span><span class="amount">${formatPrice(total - discount)}</span></div>
+          </div>
+          <div class="checkout-actions">
+            <button class="btn btn-secondary" onclick="goToCart()">Back</button>
+            <button class="btn btn-primary" onclick="placeOrder()">Place Order</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderCardForm() {
+  const savedCards = JSON.parse(localStorage.getItem('kv_saved_cards') || '[]');
+  return `
+    <div style="margin-top:1rem">
+      <div class="form-group">
+        <label>Card Number</label>
+        <input class="input" id="card-number" placeholder="1234 5678 9012 3456" maxlength="19" oninput="this.value=formatCardNumber(this.value)" onblur="validateCard()">
+        <div class="error" id="card-number-error">Please enter a valid card number</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Expiry</label>
+          <input class="input" id="card-expiry" placeholder="MM/YY" maxlength="5" oninput="this.value=formatExpiry(this.value)" onblur="validateExpiry()">
+          <div class="error" id="card-expiry-error">Invalid expiry date</div>
+        </div>
+        <div class="form-group">
+          <label>CVV</label>
+          <input class="input" id="card-cvv" placeholder="123" maxlength="4" onblur="validateCVV()">
+          <div class="error" id="card-cvv-error">Invalid CVV</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Name on Card</label>
+        <input class="input" id="card-name" placeholder="John Doe">
+      </div>
+      ${savedCards.length > 0 ? `
+        <div class="saved-cards">
+          <h4>Saved Cards</h4>
+          ${savedCards.map((c, i) => `
+            <div class="saved-card" onclick="useSavedCard(${i})">
+              <div class="pm-icon" style="width:36px;height:24px;background:var(--bg-card);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:700;color:var(--text-dim)">${c.type}</div>
+              <div class="card-number">${c.masked}</div>
+              <div class="card-type">${c.exp}</div>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function selectPayment(method) {
+  selectedPayment = method;
+  renderStep();
+}
+
+function useSavedCard(idx) {
+  const saved = JSON.parse(localStorage.getItem('kv_saved_cards') || '[]')[idx];
+  if (saved) {
+    document.getElementById('card-number').value = saved.masked;
+    document.getElementById('card-expiry').value = saved.exp;
+  }
+}
+
+function validateCard() {
+  const val = document.getElementById('card-number')?.value || '';
+  const digits = val.replace(/\s/g, '');
+  const err = document.getElementById('card-number-error');
+  const input = document.getElementById('card-number');
+  if (!digits) { err.parentElement.classList.remove('has-error'); return true; }
+  if (!luhnCheck(digits)) {
+    err.parentElement.classList.add('has-error');
+    return false;
+  }
+  err.parentElement.classList.remove('has-error');
+  return true;
+}
+
+function validateExpiry() {
+  const val = document.getElementById('card-expiry')?.value || '';
+  const err = document.getElementById('card-expiry-error');
+  const [mm, yy] = val.split('/');
+  const month = parseInt(mm);
+  const year = parseInt('20' + yy);
+  if (!month || month < 1 || month > 12 || !year || year < 2024) {
+    err.parentElement.classList.add('has-error');
+    return false;
+  }
+  err.parentElement.classList.remove('has-error');
+  return true;
+}
+
+function validateCVV() {
+  const val = document.getElementById('card-cvv')?.value || '';
+  const err = document.getElementById('card-cvv-error');
+  if (!/^\d{3,4}$/.test(val)) {
+    err.parentElement.classList.add('has-error');
+    return false;
+  }
+  err.parentElement.classList.remove('has-error');
+  return true;
+}
+
+function goToCart() {
+  currentStep = 1;
+  renderStep();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function placeOrder() {
+  if (selectedPayment === 'card') {
+    const cardValid = validateCard();
+    const expiryValid = validateExpiry();
+    const cvvValid = validateCVV();
+    if (!cardValid || !expiryValid || !cvvValid) {
+      showToast('Please fix the errors in the form.', 'error');
+      return;
+    }
+  }
+
+  const cart = getCart();
+  if (cart.length === 0) { showToast('Cart is empty', 'error'); return; }
+
+  // Save card (masked) if card payment
+  if (selectedPayment === 'card') {
+    const num = document.getElementById('card-number').value;
+    const exp = document.getElementById('card-expiry').value;
+    const masked = '•••• ' + num.replace(/\s/g, '').slice(-4);
+    const saved = JSON.parse(localStorage.getItem('kv_saved_cards') || '[]');
+    if (!saved.some(s => s.masked === masked)) {
+      saved.push({ masked, exp, type: 'VISA' });
+      localStorage.setItem('kv_saved_cards', JSON.stringify(saved));
+    }
+  }
+
+  // Add keys to library
+  const keys = getKeys();
+  cart.forEach(c => {
+    keys.push({ game: c.game, key: `KV-${Math.random().toString(36).slice(2,10).toUpperCase()}-${Math.random().toString(36).slice(2,6).toUpperCase()}` });
+  });
+  localStorage.setItem('steamKeys', JSON.stringify(keys));
+
+  orderNumber = generateOrderNumber();
+  clearCart();
+  currentStep = 3;
+  renderStep();
+  spawnConfetti();
+  showToast('Order placed successfully!');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderConfirmation(container) {
+  const total = getCartTotal() || 0;
+  container.innerHTML = `
+    <div class="confirmation">
+      <div class="checkmark-circle">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <h2>Order Confirmed!</h2>
+      <p style="color:var(--text-dim);margin-bottom:0.5rem">Thank you for your purchase. Your keys are ready.</p>
+      <div class="order-number">${esc(orderNumber)}</div>
+      <div class="receipt-items" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;text-align:left">
+        <h3 style="font-size:0.9rem;margin-bottom:1rem;color:var(--text-muted)">RECEIPT</h3>
+        <div style="font-size:0.85rem;color:var(--text-dim);margin-bottom:1rem">Order: ${esc(orderNumber)}<br>Date: ${new Date().toLocaleDateString()}</div>
+        <div style="border-top:1px dashed var(--border);padding-top:0.75rem;margin-bottom:0.75rem">
+          <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.5rem">Payment: ${selectedPayment === 'card' ? 'Credit Card' : selectedPayment === 'paypal' ? 'PayPal' : selectedPayment === 'apple' ? 'Apple Pay' : 'Google Pay'}</div>
+          <div style="font-size:0.85rem;color:var(--text-muted)">Status: <span style="color:var(--green)">Confirmed</span></div>
+        </div>
+        <div style="border-top:1px dashed var(--border);padding-top:0.75rem">
+          <div style="font-size:0.9rem;font-weight:700;color:var(--text)">Keys have been added to your library.</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:0.75rem;justify-content:center;margin-top:1.5rem">
+        <a href="steam-keys.html" class="btn btn-primary">View My Keys</a>
+        <button class="btn btn-secondary" onclick="window.print()">Print Receipt</button>
+        <a href="market.html" class="btn btn-secondary">Continue Shopping</a>
+      </div>
+    </div>
+  `;
+}
+
+renderStep();
+</script>
+</body>
+</html>

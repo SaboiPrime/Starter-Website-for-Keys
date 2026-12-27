@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KeyVault — My Keys</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .page-header { padding: 3rem 2rem 2rem; text-align: center; position: relative; overflow: hidden; }
+  .page-header::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 0%, var(--accent-glow) 0%, transparent 70%); pointer-events: none; }
+  .page-header h1 { font-family: var(--font-display); font-size: 2rem; font-weight: 900; color: var(--text); margin-bottom: 0.25rem; position: relative; }
+  .page-header p { color: var(--text-dim); font-size: 0.95rem; position: relative; }
+
+  .main { max-width: 760px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+
+  .add-section { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.5rem; animation: fadeUp 0.4s ease; }
+  .add-section h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+  .add-form { display: flex; gap: 0.5rem; }
+  .add-form .input { flex: 1; }
+
+  .stats-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem 1.2rem; text-align: center; }
+  .stat-card .stat-value { font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--accent); line-height: 1; margin-bottom: 0.25rem; }
+  .stat-card .stat-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .recently-viewed { margin-bottom: 2rem; }
+  .recently-viewed h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 0.75rem; }
+  .recent-strip { display: flex; gap: 0.75rem; overflow-x: auto; padding-bottom: 0.5rem; }
+  .recent-strip a { flex-shrink: 0; text-decoration: none; color: var(--text); }
+  .recent-strip img { width: 120px; height: 56px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border); transition: all 0.2s; }
+  .recent-strip img:hover { border-color: var(--accent); transform: scale(1.05); }
+
+  .milestone { background: linear-gradient(135deg, rgba(102,192,244,0.1) 0%, rgba(168,85,247,0.1) 100%); border: 1px solid var(--border-glow); border-radius: var(--radius); padding: 1rem 1.5rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1rem; animation: fadeUp 0.4s ease; }
+  .milestone .badge { font-size: 2rem; }
+  .milestone .text { font-size: 0.9rem; color: var(--text-dim); }
+  .milestone .text strong { color: var(--text); }
+
+  .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 0.75rem; flex-wrap: wrap; }
+  .toolbar-left { display: flex; align-items: center; gap: 0.75rem; }
+  .toolbar .count { color: var(--text-muted); font-size: 0.85rem; font-weight: 500; }
+
+  .search-wrap { position: relative; flex: 1; max-width: 280px; }
+  .search-wrap svg { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+  .search-wrap .input { padding-left: 2.5rem; }
+
+  .keys { display: flex; flex-direction: column; gap: 0.5rem; }
+  .key-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.85rem 1rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); transition: all var(--transition); animation: fadeUp 0.3s ease forwards; opacity: 0; }
+  .key-row:hover { border-color: var(--border-glow); background: var(--bg-card-hover); }
+  .key-row.fade-out { animation: slideOutLeft 0.25s ease forwards; }
+  @keyframes slideOutLeft { to { opacity: 0; transform: translateX(-30px); } }
+
+  .key-row .game-icon { width: 40px; height: 40px; border-radius: var(--radius-sm); background: var(--bg-input); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: 0.9rem; color: var(--accent); flex-shrink: 0; overflow: hidden; }
+  .key-row .game-icon img { width: 100%; height: 100%; object-fit: cover; }
+  .key-row .game { flex: 1; font-weight: 600; font-size: 0.95rem; }
+  .key-row .key { font-family: 'Courier New', monospace; font-size: 0.85rem; letter-spacing: 0.08em; cursor: pointer; padding: 0.35rem 0.7rem; background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; color: var(--text-dim); transition: all var(--transition); }
+  .key-row .key:hover { background: var(--bg-card-hover); border-color: var(--accent); color: var(--text); }
+  .key-row .copy-btn { padding: 0.4rem; background: transparent; border: none; color: var(--text-muted); cursor: pointer; border-radius: 4px; transition: all var(--transition); }
+  .key-row .copy-btn:hover { color: var(--accent); background: var(--accent-glow); }
+  .key-row .del { padding: 0.4rem; background: transparent; border: none; color: var(--text-muted); cursor: pointer; border-radius: 4px; transition: all var(--transition); }
+  .key-row .del:hover { color: var(--red); background: rgba(239,68,68,0.1); }
+  .empty-state svg { color: var(--text-muted); }
+
+  @media (max-width: 768px) { .stats-bar { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<nav></nav>
+
+<div class="page-header">
+  <h1>My Keys</h1>
+  <p>Your library, locally stored.</p>
+</div>
+
+<main class="main">
+  <div class="add-section">
+    <h2>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add New Key
+    </h2>
+    <div class="add-form">
+      <input class="input" id="game" placeholder="Game name">
+      <input class="input" id="key" placeholder="XXXXX-XXXXX-XXXXX">
+      <button class="btn btn-primary" onclick="addKey()">Add Key</button>
+    </div>
+  </div>
+
+  <div class="stats-bar" id="stats-bar">
+    <div class="stat-card"><div class="stat-value" id="stat-total">0</div><div class="stat-label">Total Keys</div></div>
+    <div class="stat-card"><div class="stat-value" id="stat-unique">0</div><div class="stat-label">Unique Games</div></div>
+    <div class="stat-card"><div class="stat-value" id="stat-value">$0</div><div class="stat-label">Library Value</div></div>
+    <div class="stat-card"><div class="stat-value" id="stat-recent">—</div><div class="stat-label">Most Recent</div></div>
+  </div>
+
+  <div id="milestone-container"></div>
+  <div class="recently-viewed" id="recently-viewed" style="display:none">
+    <h3>Recently Viewed</h3>
+    <div class="recent-strip" id="recent-strip"></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <span class="count" id="count">0 keys</span>
+    </div>
+    <div style="display:flex;gap:0.75rem;align-items:center">
+      <button class="btn btn-secondary" onclick="exportAll()" title="Full backup">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Full Backup
+      </button>
+      <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Import
+      </button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importAll(event)">
+      <div class="search-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input class="input" id="search" placeholder="Search keys..." oninput="render()">
+      </div>
+    </div>
+  </div>
+
+  <div class="keys" id="keys"></div>
+  <div class="empty-state" id="empty" style="display:none">
+    <div id="empty-icon"></div>
+    <h3>No keys yet</h3>
+    <p>Add a key above or buy one from the marketplace.</p>
+  </div>
+</main>
+
+<script src="app.js"></script>
+<script>
+let keys = getKeys();
+
+document.getElementById('empty-icon').innerHTML = ICONS.emptyBox;
+
+function getGameInfo(name) {
+  const lower = name.trim().toLowerCase();
+  for (const [k, v] of Object.entries(GAMES_DB)) {
+    if (v.name.toLowerCase() === lower) return v;
+  }
+  return null;
+}
+
+function getMilestone(count) {
+  const milestones = [
+    { at: 5, emoji: '🔑', text: 'First 5 keys! Your library is growing.' },
+    { at: 10, emoji: '🎮', text: '10 keys! Time to start gaming.' },
+    { at: 25, emoji: '🏆', text: '25 keys! Collector status.' },
+    { at: 50, emoji: '👑', text: '50 keys! Library royalty.' },
+    { at: 100, emoji: '🌟', text: '100 keys! Legendary collector.' },
+  ];
+  return milestones.filter(m => count >= m.at).pop() || null;
+}
+
+function renderRecentlyViewed() {
+  const recent = getRecentlyViewed();
+  const strip = document.getElementById('recent-strip');
+  const container = document.getElementById('recently-viewed');
+  if (recent.length === 0) { container.style.display = 'none'; return; }
+  container.style.display = 'block';
+  strip.innerHTML = recent.slice(0, 10).map(id => {
+    const g = getGame(id);
+    if (!g) return '';
+    return `<a href="game.html?id=${g.appid}"><img src="${getHeaderUrl(g.appid)}" alt="${esc(g.name)}" loading="lazy" onerror="this.style.background='var(--bg-input)'"></a>`;
+  }).join('');
+}
+
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const filtered = keys.filter(k => !q || k.game.toLowerCase().includes(q) || k.key.toLowerCase().includes(q));
+
+  document.getElementById('count').textContent = `${filtered.length} key${filtered.length !== 1 ? 's' : ''}`;
+  document.getElementById('empty').style.display = filtered.length ? 'none' : 'block';
+  document.getElementById('keys').style.display = filtered.length ? 'flex' : 'none';
+
+  const uniqueGames = new Set(keys.map(k => k.game));
+  const totalValue = keys.reduce((sum, k) => {
+    const info = getGameInfo(k.game);
+    return sum + (info ? info.price : 0);
+  }, 0);
+
+  document.getElementById('stat-total').textContent = keys.length;
+  document.getElementById('stat-unique').textContent = uniqueGames.size;
+  document.getElementById('stat-value').textContent = formatPrice(totalValue);
+  document.getElementById('stat-recent').textContent = keys.length > 0
+    ? keys[keys.length - 1].game.split(' ').slice(0, 2).join(' ')
+    : '—';
+
+  const milestone = getMilestone(keys.length);
+  const mc = document.getElementById('milestone-container');
+  if (milestone) {
+    mc.innerHTML = `<div class="milestone"><div class="badge">${milestone.emoji}</div><div class="text"><strong>${keys.length} keys!</strong> ${milestone.text}</div></div>`;
+  } else {
+    mc.innerHTML = '';
+  }
+
+  renderRecentlyViewed();
+
+  document.getElementById('keys').innerHTML = filtered.map((k, i) => {
+    const idx = keys.indexOf(k);
+    const info = getGameInfo(k.game);
+    const initial = fallbackInitial(k.game);
+    const iconHtml = info && info.appid
+      ? `<img src="${getHeaderUrl(info.appid)}" alt="" onerror="this.parentElement.innerHTML='${initial}'">`
+      : initial;
+    return `
+      <div class="key-row" style="animation-delay:${i * 0.04}s" id="row-${idx}">
+        <div class="game-icon">${iconHtml}</div>
+        <span class="game">${esc(k.game)}</span>
+        <span class="key" onclick="copyKey(${idx})" title="Click to copy">${esc(k.key)}</span>
+        <button class="copy-btn" onclick="copyKey(${idx})" title="Copy key">${ICONS.copy}</button>
+        <button class="del" onclick="delKey(${idx})" title="Remove key">${ICONS.trash}</button>
+      </div>`;
+  }).join('');
+}
+
+function addKey() {
+  const game = document.getElementById('game').value.trim();
+  const key = document.getElementById('key').value.trim();
+  if (!game || !key) { showToast('Please enter both game name and key.', 'error'); return; }
+  if (keys.some(k => k.game === game && k.key === key)) { showToast('This key already exists.', 'error'); return; }
+  keys.push({ game, key });
+  save();
+  render();
+  document.getElementById('game').value = '';
+  document.getElementById('key').value = '';
+  document.getElementById('game').focus();
+  showToast(`Added "${game}" to your library.`);
+  spawnConfetti();
+}
+
+function delKey(i) {
+  const row = document.getElementById(`row-${i}`);
+  if (row) row.classList.add('fade-out');
+  setTimeout(() => { keys.splice(i, 1); save(); render(); }, 250);
+}
+
+function copyKey(i) {
+  navigator.clipboard.writeText(keys[i].key).then(() => showToast('Key copied!')).catch(() => showToast('Failed to copy.', 'error'));
+}
+
+function save() { localStorage.setItem('steamKeys', JSON.stringify(keys)); }
+
+function exportAll() {
+  const data = {
+    keys: keys,
+    wishlist: [...getWishlist()],
+    favorites: [...getFavorites()],
+    recentlyViewed: getRecentlyViewed(),
+    exportedAt: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'keyvault-full-backup.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast(`Full backup exported (${keys.length} keys).`);
+}
+
+function importAll(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.keys && Array.isArray(data.keys)) {
+        keys = [...keys, ...data.keys];
+        save();
+      }
+      if (data.wishlist) localStorage.setItem('kv_wishlist', JSON.stringify([...new Set([...getWishlist(), ...data.wishlist])]));
+      if (data.favorites) localStorage.setItem('kv_favorites', JSON.stringify([...new Set([...getFavorites(), ...data.favorites])]));
+      render();
+      showToast(`Imported ${data.keys?.length || 0} keys.`);
+    } catch { showToast('Invalid backup file.', 'error'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+document.getElementById('game').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('key').focus(); });
+document.getElementById('key').addEventListener('keydown', e => { if (e.key === 'Enter') addKey(); });
+
+render();
+</script>
+</body>
+</html>

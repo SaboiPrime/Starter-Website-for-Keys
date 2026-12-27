@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KeyVault — Admin</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .admin-page { max-width: 1000px; margin: 0 auto; padding: 2rem; }
+  .page-header { padding: 2rem 0 2.5rem; text-align: center; position: relative; }
+  .page-header h1 { font-family: var(--font-display); font-size: 2rem; font-weight: 900; color: var(--text); margin-bottom: 0.5rem; }
+  .page-header p { color: var(--text-dim); font-size: 0.95rem; }
+  .page-header .admin-badge { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.75rem; background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.3); border-radius: 20px; font-size: 0.8rem; color: var(--purple); margin-bottom: 1rem; }
+
+  .tabs { display: flex; gap: 0.25rem; margin-bottom: 2rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.35rem; }
+  .tab-btn { flex: 1; padding: 0.7rem 1rem; background: none; border: none; border-radius: var(--radius-sm); color: var(--text-muted); font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: var(--font-body); font-size: 0.9rem; }
+  .tab-btn:hover { color: var(--text); background: var(--bg-card-hover); }
+  .tab-btn.active { background: var(--accent); color: var(--bg-deep); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; animation: fadeUp 0.3s ease; }
+
+  .admin-section { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.5rem; }
+  .admin-section h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+  .admin-section p { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem; line-height: 1.6; }
+
+  .search-row { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+  .search-row .input { flex: 1; }
+
+  .results-list { max-height: 300px; overflow-y: auto; }
+  .result-item { display: flex; align-items: center; gap: 1rem; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 0.5rem; cursor: pointer; transition: all 0.15s; }
+  .result-item:hover { border-color: var(--accent); background: var(--accent-glow); }
+  .result-item img { width: 120px; height: 56px; object-fit: cover; border-radius: 4px; background: var(--bg-input); flex-shrink: 0; }
+  .result-item .info { flex: 1; min-width: 0; }
+  .result-item .name { font-weight: 600; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .result-item .meta { font-size: 0.8rem; color: var(--text-muted); }
+  .result-item .price { font-family: var(--font-display); font-weight: 700; color: var(--accent); font-size: 0.9rem; }
+
+  .bulk-area { width: 100%; min-height: 120px; padding: 0.75rem; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: var(--font-body); font-size: 0.9rem; resize: vertical; outline: none; }
+  .bulk-area:focus { border-color: var(--accent); }
+
+  .progress-bar { width: 100%; height: 6px; background: var(--border); border-radius: 3px; margin: 1rem 0; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.3s ease; }
+
+  .progress-log { max-height: 200px; overflow-y: auto; font-size: 0.85rem; font-family: 'Courier New', monospace; }
+  .log-entry { padding: 0.25rem 0; border-bottom: 1px solid var(--border); display: flex; gap: 0.5rem; }
+  .log-entry .status { width: 20px; flex-shrink: 0; }
+  .log-entry.success .status { color: var(--green); }
+  .log-entry.error .status { color: var(--red); }
+
+  .draft-form { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .draft-form .full { grid-column: 1 / -1; }
+  .draft-form .form-group { margin-bottom: 0; }
+  .draft-form label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem; font-weight: 500; }
+  .draft-form textarea { min-height: 80px; resize: vertical; }
+
+  .draft-preview { background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; margin-top: 1rem; }
+  .draft-preview img { width: 100%; aspect-ratio: 460/215; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 0.75rem; }
+
+  .games-table { width: 100%; border-collapse: collapse; }
+  .games-table th { text-align: left; padding: 0.75rem; border-bottom: 2px solid var(--border); font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .games-table td { padding: 0.75rem; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+  .games-table tr:hover td { background: var(--bg-card-hover); }
+  .games-table .actions { display: flex; gap: 0.5rem; }
+  .games-table .actions button { padding: 0.35rem 0.5rem; }
+
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .settings-card { background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1.25rem; }
+  .settings-card h4 { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.75rem; }
+
+  .compare-selector { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .compare-chip { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; font-size: 0.85rem; }
+  .compare-chip img { width: 32px; height: 15px; border-radius: 2px; object-fit: cover; }
+  .compare-chip button { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0; }
+  .compare-chip button:hover { color: var(--red); }
+
+  .compare-grid { display: grid; gap: 1.5rem; }
+  .compare-row { display: grid; gap: 1rem; }
+  .compare-cell { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; text-align: center; }
+  .compare-cell img { width: 100%; aspect-ratio: 460/215; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 0.75rem; }
+  .compare-cell .cell-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem; }
+  .compare-cell .cell-value { font-size: 0.9rem; color: var(--text); }
+
+  .loading-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 500; display: none; align-items: center; justify-content: center; }
+  .loading-overlay.active { display: flex; }
+  .loading-spinner { width: 48px; height: 48px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .tooltip-tour { position: fixed; inset: 0; z-index: 600; display: none; }
+  .tooltip-tour.active { display: block; }
+  .tooltip-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.7); }
+  .tooltip-box { position: absolute; background: var(--bg-main); border: 1px solid var(--accent); border-radius: var(--radius); padding: 1.5rem; max-width: 350px; z-index: 601; box-shadow: 0 8px 32px rgba(102,192,244,0.2); }
+  .tooltip-box h4 { font-weight: 700; margin-bottom: 0.5rem; }
+  .tooltip-box p { font-size: 0.9rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 1rem; }
+  .tooltip-box .tooltip-nav { display: flex; justify-content: space-between; align-items: center; }
+
+  @media (max-width: 768px) {
+    .draft-form { grid-template-columns: 1fr; }
+    .settings-grid { grid-template-columns: 1fr; }
+    .games-table { font-size: 0.8rem; }
+    .games-table th, .games-table td { padding: 0.5rem; }
+  }
+</style>
+</head>
+<body>
+<nav></nav>
+
+<div class="admin-page">
+  <div class="page-header">
+    <div class="admin-badge">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Admin Panel
+    </div>
+    <h1>Game Management</h1>
+    <p>Add, edit, and manage your game catalog.</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('add')">Add Game</button>
+    <button class="tab-btn" onclick="switchTab('bulk')">Bulk Add</button>
+    <button class="tab-btn" onclick="switchTab('manage')">Manage Games</button>
+    <button class="tab-btn" onclick="switchTab('compare')">Compare</button>
+    <button class="tab-btn" onclick="switchTab('settings')">Settings</button>
+  </div>
+
+  <div class="tab-content active" id="tab-add">
+    <div class="admin-section">
+      <h3>Search Steam</h3>
+      <p>Enter a game name or Steam App ID. The system will search Steam and auto-fill all game data.</p>
+      <div class="search-row">
+        <input class="input" id="add-search" placeholder="Game name or App ID (e.g. 1091500 or Cyberpunk 2077)">
+        <button class="btn btn-primary" onclick="searchSteam()" id="search-btn">Search</button>
+      </div>
+      <div id="search-results" class="results-list"></div>
+      <div id="search-error" style="display:none;color:var(--red);font-size:0.85rem;margin-top:0.5rem"></div>
+    </div>
+
+    <div class="admin-section" id="draft-section" style="display:none">
+      <h3>Review & Publish</h3>
+      <p>Review auto-filled data. Edit any field before publishing. All fields are optional — leave blank to skip.</p>
+      <div id="draft-preview" class="draft-preview"></div>
+      <div class="draft-form" id="draft-form"></div>
+      <div style="display:flex;gap:0.75rem;margin-top:1.5rem;justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="clearDraft()">Cancel</button>
+        <button class="btn btn-primary" onclick="publishGame()">Publish Game</button>
+      </div>
+    </div>
+
+    <div class="admin-section" id="custom-section">
+      <h3>Custom Game (Non-Steam)</h3>
+      <p>For games not on Steam, enter details manually.</p>
+      <div class="draft-form" id="custom-form">
+        <div class="form-group"><label>Game Name *</label><input class="input" id="custom-name" placeholder="Game name"></div>
+        <div class="form-group"><label>Developer</label><input class="input" id="custom-dev" placeholder="Developer"></div>
+        <div class="form-group"><label>Price ($)</label><input class="input" id="custom-price" type="number" step="0.01" placeholder="0.00"></div>
+        <div class="form-group"><label>Release Date</label><input class="input" id="custom-date" type="date"></div>
+        <div class="form-group full"><label>Description</label><textarea class="input" id="custom-desc" placeholder="Game description"></textarea></div>
+        <div class="form-group full"><label>Genres (comma-separated)</label><input class="input" id="custom-genres" placeholder="RPG, Action, Indie"></div>
+      </div>
+      <div style="display:flex;gap:0.75rem;margin-top:1rem;justify-content:flex-end">
+        <button class="btn btn-primary" onclick="publishCustom()">Publish Custom Game</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-bulk">
+    <div class="admin-section">
+      <h3>Bulk Add Games</h3>
+      <p>Paste a list of game names or Steam App IDs, one per line or comma-separated. The system will resolve and fetch all of them.</p>
+      <textarea class="bulk-area" id="bulk-input" placeholder="Enter game names or App IDs, one per line:&#10;1091500&#10;Cyberpunk 2077&#10;1245620&#10;Elden Ring&#10;..."></textarea>
+      <div style="display:flex;gap:0.75rem;margin-top:1rem">
+        <button class="btn btn-primary" onclick="startBulkAdd()" id="bulk-start-btn">Start Bulk Add</button>
+        <button class="btn btn-secondary" onclick="clearBulk()">Clear</button>
+      </div>
+      <div id="bulk-progress" style="display:none">
+        <div class="progress-bar"><div class="progress-fill" id="bulk-progress-fill" style="width:0"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:0.85rem;color:var(--text-muted);margin-bottom:0.5rem">
+          <span id="bulk-status">Processing...</span>
+          <span id="bulk-count">0/0</span>
+        </div>
+        <div class="progress-log" id="bulk-log"></div>
+      </div>
+      <div id="bulk-results" style="display:none;margin-top:1rem"></div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-manage">
+    <div class="admin-section">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+        <h3 style="margin:0">Published Games</h3>
+        <div style="display:flex;gap:0.5rem">
+          <input class="input" id="manage-search" placeholder="Search games..." oninput="renderManageTable()" style="width:200px">
+          <span id="manage-count" style="font-size:0.85rem;color:var(--text-muted);align-self:center"></span>
+        </div>
+      </div>
+      <div id="manage-table"></div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-compare">
+    <div class="admin-section">
+      <h3>Side-by-Side Comparison</h3>
+      <p>Select 2–3 games to compare specs, prices, and features.</p>
+      <div id="compare-selector" class="compare-selector"></div>
+      <div id="compare-grid" class="compare-grid"></div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-settings">
+    <div class="admin-section">
+      <h3>Settings</h3>
+      <div class="settings-grid">
+        <div class="settings-card">
+          <h4>YouTube API Key</h4>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem">Optional. Used to auto-search trailers when adding games. Get a free key from Google Cloud Console.</p>
+          <input class="input" id="yt-api-key" type="password" placeholder="AIza..." oninput="saveSettings()">
+        </div>
+        <div class="settings-card">
+          <h4>Server Proxy URL</h4>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem">The local server CORS proxy URL. Default: http://localhost:3000/api/steam</p>
+          <input class="input" id="proxy-url" value="http://localhost:3000/api/steam" oninput="saveSettings()">
+        </div>
+        <div class="settings-card">
+          <h4>Data Management</h4>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem">Export or import all game data from admin.</p>
+          <div style="display:flex;gap:0.5rem">
+            <button class="btn btn-secondary" onclick="exportGamesData()">Export Games</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('import-games-file').click()">Import Games</button>
+            <input type="file" id="import-games-file" accept=".json" style="display:none" onchange="importGamesData(event)">
+          </div>
+        </div>
+        <div class="settings-card">
+          <h4>Onboarding Tour</h4>
+          <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.75rem">Reset the first-visit tour so it shows again.</p>
+          <button class="btn btn-secondary" onclick="resetOnboarding()">Reset Tour</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loading-overlay">
+  <div style="text-align:center">
+    <div class="loading-spinner"></div>
+    <p style="color:var(--text-dim);margin-top:1rem;font-size:0.9rem" id="loading-text">Fetching from Steam...</p>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+let currentDraft = null;
+let bulkResults = [];
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    const tabs = ['add', 'bulk', 'manage', 'compare', 'settings'];
+    b.classList.toggle('active', tabs[i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'manage') renderManageTable();
+  if (name === 'compare') renderCompareSelector();
+}
+
+async function steamFetch(url) {
+  const proxy = document.getElementById('proxy-url')?.value || 'http://localhost:3000/api/steam';
+  const resp = await fetch(`${proxy}?url=${encodeURIComponent(url)}`);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  return resp.json();
+}
+
+async function searchSteam() {
+  const query = document.getElementById('add-search').value.trim();
+  const resultsDiv = document.getElementById('search-results');
+  const errorDiv = document.getElementById('search-error');
+  const btn = document.getElementById('search-btn');
+  if (!query) return;
+
+  btn.disabled = true;
+  btn.textContent = 'Searching...';
+  errorDiv.style.display = 'none';
+  resultsDiv.innerHTML = '<div style="padding:1rem;text-align:center;color:var(--text-muted)"><div class="loading-spinner" style="width:24px;height:24px;border-width:2px;margin:0 auto 0.5rem"></div>Searching Steam...</div>';
+
+  try {
+    const isAppId = /^\d+$/.test(query);
+    if (isAppId) {
+      const data = await steamFetch(`https://store.steampowered.com/api/appdetails?appids=${query}&cc=us&l=en`);
+      if (data && data[query] && data[query].success) {
+        const g = data[query].data;
+        resultsDiv.innerHTML = renderSingleResult({
+          appid: query,
+          name: g.name,
+          header_image: g.header_image,
+          developers: g.developers,
+          publishers: g.publishers,
+          price_overview: g.price_overview,
+          release_date: g.release_date
+        }, true);
+      } else {
+        errorDiv.textContent = 'No game found with that App ID.';
+        errorDiv.style.display = 'block';
+        resultsDiv.innerHTML = '';
+      }
+    } else {
+      const data = await steamFetch(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(query)}&cc=us&l=en`);
+      if (data && data.items && data.items.length > 0) {
+        resultsDiv.innerHTML = data.items.map(item => renderSingleResult(item)).join('');
+      } else {
+        errorDiv.textContent = 'No results found. Try a different search or enter an App ID.';
+        errorDiv.style.display = 'block';
+        resultsDiv.innerHTML = '';
+      }
+    }
+  } catch (err) {
+    errorDiv.textContent = `Search failed: ${err.message}. Make sure the local server is running (node server.js).`;
+    errorDiv.style.display = 'block';
+    resultsDiv.innerHTML = '';
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Search';
+}
+
+function renderSingleResult(item, isDirect) {
+  const price = item.price_overview ? `$${(item.price_overview.final / 100).toFixed(2)}` : 'Free';
+  const dev = (item.developers || []).join(', ');
+  return `
+    <div class="result-item" onclick="selectGame(${item.appid || isDirect})">
+      <img src="${item.header_image || getHeaderUrl(item.id || item.appid)}" alt="${esc(item.name)}" onerror="this.style.background='var(--bg-card)'">
+      <div class="info">
+        <div class="name">${esc(item.name)}</div>
+        <div class="meta">${esc(dev || 'Unknown developer')}</div>
+      </div>
+      <div class="price">${price}</div>
+    </div>
+  `;
+}
+
+async function selectGame(appid) {
+  const overlay = document.getElementById('loading-overlay');
+  overlay.classList.add('active');
+  document.getElementById('loading-text').textContent = 'Fetching game details from Steam...';
+
+  try {
+    const data = await steamFetch(`https://store.steampowered.com/api/appdetails?appids=${appid}&cc=us&l=en`);
+    if (!data || !data[appid] || !data[appid].success) throw new Error('Game data not found');
+
+    const g = data[appid].data;
+    const priceInfo = g.price_overview || {};
+    const hasDiscount = priceInfo.discount_percent > 0;
+
+    currentDraft = {
+      appid: Number(appid),
+      name: g.name || '',
+      developer: (g.developers || []).join(', '),
+      publisher: (g.publishers || []).join(', '),
+      description: g.short_description || '',
+      genres: (g.genres || []).map(ge => ge.description),
+      tags: [],
+      releaseDate: g.release_date?.date || '',
+      price: hasDiscount ? (priceInfo.final / 100) : (priceInfo.initial ? priceInfo.initial / 100 : 0),
+      originalPrice: priceInfo.initial ? priceInfo.initial / 100 : 0,
+      discount: priceInfo.discount_percent || 0,
+      ageRating: g.content_descriptors?.descriptions?.[0]?.description || '',
+      metacritic: g.metacritic?.score || null,
+      languages: g.supported_languages ? g.supported_languages.split(',').map(l => l.trim()) : ['English'],
+      screenshots: (g.screenshots || []).slice(0, 6).map(s => s.path_full),
+      minReqs: parseReqs(g.pc_requirements?.minimum),
+      recReqs: parseReqs(g.pc_requirements?.recommended),
+      header_image: g.header_image || '',
+      website: g.website || '',
+      steam_url: `https://store.steampowered.com/app/${appid}`,
+      similar: [],
+      trailers: [],
+      addedAt: Date.now(),
+      isCustom: false
+    };
+
+    renderDraft();
+    overlay.classList.remove('active');
+  } catch (err) {
+    overlay.classList.remove('active');
+    showToast(`Failed to fetch game: ${err.message}`, 'error');
+  }
+}
+
+function parseReqs(html) {
+  if (!html) return null;
+  const clean = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const get = (label) => {
+    const re = new RegExp(label + '\\s*[:\\-]\\s*([^,]+)', 'i');
+    const m = clean.match(re);
+    return m ? m[1].trim() : '';
+  };
+  const specs = {};
+  const osMatch = clean.match(/(?:Windows|SteamOS|Linux|Mac)[^,]*/i);
+  specs.os = osMatch ? osMatch[0].trim() : get('OS') || 'Windows 10';
+  specs.cpu = get('Processor') || get('CPU') || '';
+  specs.ram = get('Memory') || get('RAM') || '';
+  specs.gpu = get('Graphics') || get('GPU') || '';
+  specs.storage = get('Storage') || get('Hard Drive') || '';
+  specs.directx = get('DirectX') || '';
+  return specs;
+}
+
+function renderDraft() {
+  const g = currentDraft;
+  document.getElementById('draft-section').style.display = 'block';
+  document.getElementById('custom-section').style.display = 'none';
+
+  document.getElementById('draft-preview').innerHTML = `
+    <img src="${g.header_image || getHeaderUrl(g.appid)}" alt="${esc(g.name)}" onerror="this.style.background='var(--bg-input)'">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-weight:700;font-size:1.1rem">${esc(g.name)}</div>
+        <div style="font-size:0.85rem;color:var(--text-muted)">${esc(g.developer)} · ${esc(g.publisher)}</div>
+      </div>
+      <div style="font-family:var(--font-display);font-weight:700;color:var(--accent);font-size:1.2rem">${formatPrice(g.price)}</div>
+    </div>
+  `;
+
+  document.getElementById('draft-form').innerHTML = `
+    <div class="form-group"><label>Game Name</label><input class="input" id="draft-name" value="${esc(g.name)}"></div>
+    <div class="form-group"><label>App ID</label><input class="input" id="draft-appid" value="${g.appid}" readonly style="opacity:0.6"></div>
+    <div class="form-group"><label>Developer</label><input class="input" id="draft-dev" value="${esc(g.developer)}"></div>
+    <div class="form-group"><label>Publisher</label><input class="input" id="draft-pub" value="${esc(g.publisher)}"></div>
+    <div class="form-group"><label>Price ($)</label><input class="input" id="draft-price" type="number" step="0.01" value="${g.price}"></div>
+    <div class="form-group"><label>Original Price ($)</label><input class="input" id="draft-origprice" type="number" step="0.01" value="${g.originalPrice}"></div>
+    <div class="form-group"><label>Release Date</label><input class="input" id="draft-date" type="date" value="${g.releaseDate}"></div>
+    <div class="form-group"><label>Metacritic Score</label><input class="input" id="draft-metacritic" type="number" min="0" max="100" value="${g.metacritic || ''}"></div>
+    <div class="form-group"><label>Age Rating</label><input class="input" id="draft-age" value="${esc(g.ageRating)}"></div>
+    <div class="form-group"><label>Languages (comma-separated)</label><input class="input" id="draft-langs" value="${(g.languages || []).join(', ')}"></div>
+    <div class="form-group full"><label>Genres (comma-separated)</label><input class="input" id="draft-genres" value="${(g.genres || []).join(', ')}"></div>
+    <div class="form-group full"><label>Description</label><textarea class="input" id="draft-desc">${esc(g.description)}</textarea></div>
+    <div class="form-group full"><label>Trailer YouTube URLs (one per line)</label><textarea class="input" id="draft-trailers" placeholder="https://youtube.com/watch?v=...">${(g.trailers || []).map(t => 'https://youtube.com/watch?v=' + t.id).join('\n')}</textarea></div>
+  `;
+}
+
+function clearDraft() {
+  currentDraft = null;
+  document.getElementById('draft-section').style.display = 'none';
+  document.getElementById('custom-section').style.display = 'block';
+  document.getElementById('add-search').value = '';
+  document.getElementById('search-results').innerHTML = '';
+}
+
+function publishGame() {
+  if (!currentDraft) return;
+  const g = currentDraft;
+  g.name = document.getElementById('draft-name').value.trim() || g.name;
+  g.developer = document.getElementById('draft-dev').value.trim();
+  g.publisher = document.getElementById('draft-pub').value.trim();
+  g.price = parseFloat(document.getElementById('draft-price').value) || 0;
+  g.originalPrice = parseFloat(document.getElementById('draft-origprice').value) || 0;
+  g.discount = g.originalPrice > g.price ? Math.round((1 - g.price / g.originalPrice) * 100) : 0;
+  g.releaseDate = document.getElementById('draft-date').value;
+  g.metacritic = parseInt(document.getElementById('draft-metacritic').value) || null;
+  g.ageRating = document.getElementById('draft-age').value.trim();
+  g.languages = document.getElementById('draft-langs').value.split(',').map(l => l.trim()).filter(Boolean);
+  g.genres = document.getElementById('draft-genres').value.split(',').map(ge => ge.trim()).filter(Boolean);
+  g.description = document.getElementById('draft-desc').value.trim();
+
+  const trailerUrls = document.getElementById('draft-trailers').value.trim().split('\n').filter(Boolean);
+  g.trailers = trailerUrls.map((url, i) => {
+    const id = extractYouTubeId(url);
+    return id ? { id, label: i === 0 ? 'Trailer' : `Video ${i + 1}`, type: 'official' } : null;
+  }).filter(Boolean);
+
+  g.seller = 'KeyVault Admin';
+
+  saveGameToStore(g);
+  showToast(`"${g.name}" published successfully!`);
+  spawnConfetti();
+  clearDraft();
+}
+
+function publishCustom() {
+  const name = document.getElementById('custom-name').value.trim();
+  if (!name) { showToast('Game name is required', 'error'); return; }
+
+  const g = {
+    appid: Date.now(),
+    name,
+    developer: document.getElementById('custom-dev').value.trim(),
+    publisher: document.getElementById('custom-dev').value.trim(),
+    price: parseFloat(document.getElementById('custom-price').value) || 0,
+    originalPrice: 0,
+    discount: 0,
+    releaseDate: document.getElementById('custom-date').value,
+    description: document.getElementById('custom-desc').value.trim(),
+    genres: document.getElementById('custom-genres').value.split(',').map(g => g.trim()).filter(Boolean),
+    tags: [],
+    metacritic: null,
+    ageRating: '',
+    languages: ['English'],
+    screenshots: [],
+    minReqs: null,
+    recReqs: null,
+    header_image: '',
+    similar: [],
+    trailers: [],
+    seller: 'KeyVault Admin',
+    addedAt: Date.now(),
+    isCustom: true
+  };
+
+  saveGameToStore(g);
+  showToast(`"${name}" published as custom game!`);
+  spawnConfetti();
+
+  ['custom-name', 'custom-dev', 'custom-price', 'custom-date', 'custom-desc', 'custom-genres'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+}
+
+async function startBulkAdd() {
+  const input = document.getElementById('bulk-input').value.trim();
+  if (!input) { showToast('Enter some games first', 'error'); return; }
+
+  const items = input.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+  if (items.length === 0) return;
+
+  document.getElementById('bulk-progress').style.display = 'block';
+  document.getElementById('bulk-results').style.display = 'none';
+  document.getElementById('bulk-start-btn').disabled = true;
+
+  bulkResults = [];
+  const log = document.getElementById('bulk-log');
+  const fill = document.getElementById('bulk-progress-fill');
+  const status = document.getElementById('bulk-status');
+  const count = document.getElementById('bulk-count');
+  log.innerHTML = '';
+
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const pct = Math.round(((i + 1) / items.length) * 100);
+    fill.style.width = pct + '%';
+    count.textContent = `${i + 1}/${items.length}`;
+    status.textContent = `Processing: ${item}`;
+
+    try {
+      const isAppId = /^\d+$/.test(item);
+      let appid;
+
+      if (isAppId) {
+        appid = item;
+      } else {
+        const search = await steamFetch(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(item)}&cc=us&l=en`);
+        if (!search?.items?.length) throw new Error('No results found');
+        appid = search.items[0].id;
+      }
+
+      const data = await steamFetch(`https://store.steampowered.com/api/appdetails?appids=${appid}&cc=us&l=en`);
+      if (!data?.[appid]?.success) throw new Error('Failed to fetch details');
+      const g = data[appid].data;
+
+      if (getGame(appid)) {
+        log.innerHTML += `<div class="log-entry error"><span class="status">⚠</span> ${esc(g.name)} — already exists, skipped</div>`;
+        bulkResults.push({ name: g.name, status: 'skipped', reason: 'Duplicate' });
+        continue;
+      }
+
+      const priceInfo = g.price_overview || {};
+      const hasDiscount = priceInfo.discount_percent > 0;
+
+      const game = {
+        appid: Number(appid),
+        name: g.name,
+        developer: (g.developers || []).join(', '),
+        publisher: (g.publishers || []).join(', '),
+        description: g.short_description || '',
+        genres: (g.genres || []).map(ge => ge.description),
+        tags: [],
+        releaseDate: g.release_date?.date || '',
+        price: hasDiscount ? (priceInfo.final / 100) : (priceInfo.initial ? priceInfo.initial / 100 : 0),
+        originalPrice: priceInfo.initial ? priceInfo.initial / 100 : 0,
+        discount: priceInfo.discount_percent || 0,
+        ageRating: g.content_descriptors?.descriptions?.[0]?.description || '',
+        metacritic: g.metacritic?.score || null,
+        languages: g.supported_languages ? g.supported_languages.split(',').map(l => l.trim()) : ['English'],
+        screenshots: (g.screenshots || []).slice(0, 6).map(s => s.path_full),
+        minReqs: parseReqs(g.pc_requirements?.minimum),
+        recReqs: parseReqs(g.pc_requirements?.recommended),
+        header_image: g.header_image || '',
+        similar: [],
+        trailers: [],
+        seller: 'KeyVault Admin',
+        addedAt: Date.now(),
+        isCustom: false
+      };
+
+      saveGameToStore(game);
+      log.innerHTML += `<div class="log-entry success"><span class="status">✓</span> ${esc(g.name)} — published</div>`;
+      bulkResults.push({ name: g.name, status: 'success' });
+    } catch (err) {
+      log.innerHTML += `<div class="log-entry error"><span class="status">✗</span> ${esc(item)} — ${err.message}</div>`;
+      bulkResults.push({ name: item, status: 'error', reason: err.message });
+    }
+
+    await new Promise(r => setTimeout(r, 300));
+  }
+
+  fill.style.width = '100%';
+  status.textContent = 'Complete!';
+  count.textContent = `${items.length}/${items.length}`;
+  document.getElementById('bulk-start-btn').disabled = false;
+
+  const success = bulkResults.filter(r => r.status === 'success').length;
+  const skipped = bulkResults.filter(r => r.status === 'skipped').length;
+  const failed = bulkResults.filter(r => r.status === 'error').length;
+  showToast(`Bulk add complete: ${success} added, ${skipped} skipped, ${failed} failed`);
+  if (success > 0) spawnConfetti();
+}
+
+function clearBulk() {
+  document.getElementById('bulk-input').value = '';
+  document.getElementById('bulk-progress').style.display = 'none';
+  document.getElementById('bulk-results').style.display = 'none';
+  document.getElementById('bulk-log').innerHTML = '';
+}
+
+function renderManageTable() {
+  const q = document.getElementById('manage-search')?.value.toLowerCase() || '';
+  const games = getAllGames().filter(g => !q || g.name.toLowerCase().includes(q) || (g.developer || '').toLowerCase().includes(q));
+  document.getElementById('manage-count').textContent = `${games.length} game${games.length !== 1 ? 's' : ''}`;
+
+  document.getElementById('manage-table').innerHTML = `
+    <div style="overflow-x:auto">
+      <table class="games-table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Name</th>
+            <th>Developer</th>
+            <th>Price</th>
+            <th>Genres</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${games.map(g => `
+            <tr>
+              <td><img src="${getHeaderUrl(g.appid)}" style="width:80px;height:37px;object-fit:cover;border-radius:4px" onerror="this.style.display='none'"></td>
+              <td><a href="game.html?id=${g.appid}" style="color:var(--text);text-decoration:none;font-weight:600">${esc(g.name)}</a></td>
+              <td style="color:var(--text-dim)">${esc(g.developer || '—')}</td>
+              <td style="font-family:var(--font-display);color:var(--accent)">${formatPrice(g.price)}</td>
+              <td style="color:var(--text-muted);font-size:0.8rem">${(g.genres || []).slice(0, 2).join(', ')}</td>
+              <td class="actions">
+                <button class="btn btn-secondary btn-sm" onclick="editGame(${g.appid})" title="Edit">Edit</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteGame(${g.appid})" title="Delete">Del</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function editGame(appid) {
+  const game = getGame(appid);
+  if (!game) return;
+  currentDraft = { ...game, trailers: [...(game.trailers || [])] };
+  switchTab('add');
+  renderDraft();
+}
+
+function deleteGame(appid) {
+  const game = getGame(appid);
+  if (!game) return;
+  if (!confirm(`Delete "${game.name}"? This cannot be undone.`)) return;
+  deleteGameFromStore(appid);
+  showToast(`"${game.name}" deleted`);
+  renderManageTable();
+}
+
+function renderCompareSelector() {
+  const games = getAllGames();
+  const selected = JSON.parse(localStorage.getItem('kv_compare') || '[]');
+
+  document.getElementById('compare-selector').innerHTML = `
+    <div style="width:100%">
+      <select class="input" id="compare-add-select" onchange="addCompare(this.value)" style="width:auto;display:inline-block;max-width:250px">
+        <option value="">Add game to compare...</option>
+        ${games.filter(g => !selected.includes(g.appid)).map(g => `<option value="${g.appid}">${g.name}</option>`).join('')}
+      </select>
+    </div>
+    ${selected.map(id => {
+      const g = getGame(id);
+      if (!g) return '';
+      return `<div class="compare-chip"><img src="${getHeaderUrl(id)}" alt="">${esc(g.name)}<button onclick="removeCompare(${id})">×</button></div>`;
+    }).join('')}
+  `;
+
+  if (selected.length >= 2) {
+    renderCompareGrid(selected);
+  } else {
+    document.getElementById('compare-grid').innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:2rem">Select at least 2 games to compare.</p>';
+  }
+}
+
+function addCompare(appid) {
+  if (!appid) return;
+  const selected = JSON.parse(localStorage.getItem('kv_compare') || '[]');
+  if (selected.length >= 3) { showToast('Max 3 games for comparison', 'error'); return; }
+  if (!selected.includes(Number(appid))) {
+    selected.push(Number(appid));
+    localStorage.setItem('kv_compare', JSON.stringify(selected));
+  }
+  renderCompareSelector();
+}
+
+function removeCompare(appid) {
+  const selected = JSON.parse(localStorage.getItem('kv_compare') || '[]').filter(id => id !== appid);
+  localStorage.setItem('kv_compare', JSON.stringify(selected));
+  renderCompareSelector();
+}
+
+function renderCompareGrid(ids) {
+  const games = ids.map(id => getGame(id)).filter(Boolean);
+  if (games.length < 2) return;
+
+  const fields = [
+    ['Header', g => `<img src="${getHeaderUrl(g.appid)}" alt="" style="width:100%;border-radius:6px">`],
+    ['Price', g => `<span style="font-family:var(--font-display);font-weight:700;color:var(--accent)">${formatPrice(g.price)}</span>`],
+    ['Metacritic', g => g.metacritic ? `<span style="color:${g.metacritic >= 75 ? 'var(--green)' : g.metacritic >= 50 ? '#f59e0b' : 'var(--red)'}">${g.metacritic}</span>` : '—'],
+    ['Developer', g => esc(g.developer || '—')],
+    ['Release', g => formatDate(g.releaseDate)],
+    ['Genres', g => (g.genres || []).join(', ') || '—'],
+    ['Min RAM', g => g.minReqs?.ram || '—'],
+    ['Min GPU', g => g.minReqs?.gpu || '—'],
+    ['Rec RAM', g => g.recReqs?.ram || '—'],
+    ['Rec GPU', g => g.recReqs?.gpu || '—'],
+    ['Storage', g => g.minReqs?.storage || '—'],
+    ['Age Rating', g => esc(g.ageRating || '—')],
+  ];
+
+  document.getElementById('compare-grid').innerHTML = `
+    <div class="compare-row" style="grid-template-columns:repeat(${games.length}, 1fr)">
+      ${games.map(g => `<div style="text-align:center;font-weight:700;font-size:1.1rem">${esc(g.name)}</div>`).join('')}
+    </div>
+    ${fields.map(([label, fn]) => `
+      <div class="compare-row" style="grid-template-columns:repeat(${games.length}, 1fr)">
+        <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.25rem;grid-column:1/-1">${label}</div>
+        ${games.map(g => `<div class="compare-cell"><div class="cell-value">${fn(g)}</div></div>`).join('')}
+      </div>
+    `).join('')}
+  `;
+}
+
+function saveSettings() {
+  localStorage.setItem('kv_yt_api_key', document.getElementById('yt-api-key')?.value || '');
+  localStorage.setItem('kv_proxy_url', document.getElementById('proxy-url')?.value || 'http://localhost:3000/api/steam');
+}
+
+function loadSettings() {
+  document.getElementById('yt-api-key').value = localStorage.getItem('kv_yt_api_key') || '';
+  document.getElementById('proxy-url').value = localStorage.getItem('kv_proxy_url') || 'http://localhost:3000/api/steam';
+}
+
+function exportGamesData() {
+  const data = { games: GAMES_DB, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'keyvault-games-export.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('Games exported');
+}
+
+function importGamesData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.games) {
+        Object.entries(data.games).forEach(([id, g]) => saveGameToStore(g));
+        showToast(`Imported ${Object.keys(data.games).length} games`);
+      }
+    } catch { showToast('Invalid file', 'error'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function resetOnboarding() {
+  localStorage.removeItem('kv_onboarded');
+  showToast('Onboarding tour reset. Visit the marketplace to see it.');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.activeElement?.id === 'add-search') searchSteam();
+});
+
+loadSettings();
+</script>
+</body>
+</html>

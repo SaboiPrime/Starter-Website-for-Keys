@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KeyVault — Game</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .breadcrumb { padding: 1rem 2rem; max-width: 1200px; margin: 0 auto; display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem; flex-wrap: wrap; }
+  .breadcrumb a { color: var(--text-muted); text-decoration: none; transition: color 0.15s; }
+  .breadcrumb a:hover { color: var(--accent); }
+  .breadcrumb .sep { color: var(--text-muted); }
+
+  .hero-banner {
+    position: relative;
+    width: 100%;
+    max-height: 400px;
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+
+  .hero-banner img {
+    width: 100%;
+    height: 400px;
+    object-fit: cover;
+    object-position: top;
+    display: block;
+    transition: transform 0.5s;
+  }
+
+  .hero-banner::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 60%;
+    background: linear-gradient(transparent, var(--bg-deep));
+    pointer-events: none;
+  }
+
+  .game-content { max-width: 1200px; margin: 0 auto; padding: 0 2rem 4rem; }
+
+  .game-header {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 2rem;
+    margin-bottom: 3rem;
+  }
+
+  .game-info h1 {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 900;
+    margin-bottom: 0.5rem;
+  }
+
+  .game-meta-row {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+    align-items: center;
+  }
+
+  .game-meta-row .tag {
+    padding: 0.3rem 0.75rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all var(--transition);
+    text-decoration: none;
+  }
+
+  .game-meta-row .tag:hover { border-color: var(--accent); color: var(--accent); }
+
+  .game-meta-row .rating-badge {
+    padding: 0.3rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .rating-badge.high { background: rgba(34,197,94,0.15); color: #22c55e; border: 1px solid rgba(34,197,94,0.3); }
+  .rating-badge.mid { background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+  .rating-badge.low { background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
+
+  .game-developers { font-size: 0.9rem; color: var(--text-dim); margin-bottom: 0.25rem; }
+  .game-developers a { color: var(--accent); text-decoration: none; }
+  .game-developers a:hover { text-decoration: underline; }
+
+  .game-release { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem; }
+
+  .game-description {
+    color: var(--text-dim);
+    font-size: 0.95rem;
+    line-height: 1.7;
+    margin-bottom: 1.5rem;
+    max-height: 120px;
+    overflow: hidden;
+    position: relative;
+    transition: max-height 0.4s ease;
+  }
+
+  .game-description.expanded { max-height: none; }
+
+  .game-description::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 40px;
+    background: linear-gradient(transparent, var(--bg-deep));
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  .game-description.expanded::after { opacity: 0; }
+
+  .read-more-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 0;
+    margin-bottom: 1.5rem;
+    transition: color 0.15s;
+  }
+
+  .read-more-btn:hover { color: #7dcfff; }
+
+  .game-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+  .purchase-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    position: sticky;
+    top: 80px;
+  }
+
+  .purchase-card .price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .purchase-card .current-price {
+    font-family: var(--font-display);
+    font-size: 1.8rem;
+    font-weight: 900;
+    color: var(--accent);
+  }
+
+  .purchase-card .original-price {
+    font-size: 1rem;
+    color: var(--text-muted);
+    text-decoration: line-through;
+  }
+
+  .purchase-card .discount-badge {
+    padding: 0.25rem 0.6rem;
+    background: var(--green);
+    color: #fff;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .purchase-card .owned-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    background: rgba(34,197,94,0.1);
+    border: 1px solid rgba(34,197,94,0.3);
+    border-radius: var(--radius-sm);
+    color: #22c55e;
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+  }
+
+  .purchase-card .demo-note {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .screenshots-gallery {
+    display: flex;
+    gap: 0.75rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .screenshots-gallery img {
+    height: 140px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all var(--transition);
+    flex-shrink: 0;
+  }
+
+  .screenshots-gallery img:hover {
+    border-color: var(--accent);
+    transform: scale(1.05);
+  }
+
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.9);
+    z-index: 400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: zoom-out;
+    animation: fadeIn 0.2s ease;
+  }
+
+  .lightox img {
+    max-width: 90vw;
+    max-height: 90vh;
+    border-radius: var(--radius-sm);
+    box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+  }
+
+  .trailers-section { margin-bottom: 2rem; }
+
+  .trailer-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .trailer-tab {
+    padding: 0.5rem 1rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all var(--transition);
+  }
+
+  .trailer-tab:hover { border-color: var(--text-muted); color: var(--text); }
+  .trailer-tab.active { background: var(--accent); color: var(--bg-deep); border-color: var(--accent); font-weight: 600; }
+
+  .trailer-embed {
+    position: relative;
+    width: 100%;
+    padding-bottom: 56.25%;
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+  }
+
+  .trailer-embed iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+  }
+
+  .trailer-thumb {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-size: cover;
+    background-position: center;
+  }
+
+  .trailer-thumb::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    transition: background 0.2s;
+  }
+
+  .trailer-thumb:hover::after { background: rgba(0,0,0,0.2); }
+
+  .trailer-thumb .play-btn {
+    position: relative;
+    z-index: 1;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(8px);
+    border: 2px solid rgba(255,255,255,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .trailer-thumb:hover .play-btn {
+    background: var(--accent);
+    border-color: var(--accent);
+    transform: scale(1.1);
+  }
+
+  .trailer-thumb:hover .play-btn svg { fill: var(--bg-deep); }
+
+  .reqs-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 2rem;
+  }
+
+  .reqs-table th,
+  .reqs-table td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+  }
+
+  .reqs-table th {
+    color: var(--text-muted);
+    font-weight: 500;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .reqs-table td:first-child {
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .reqs-table .min-col { color: var(--text-dim); }
+  .reqs-table .rec-col { color: var(--accent); }
+
+  .similar-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+  }
+
+  .similar-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    transition: all var(--transition);
+    text-decoration: none;
+    color: var(--text);
+    display: block;
+  }
+
+  .similar-card:hover {
+    border-color: var(--border-glow);
+    transform: translateY(-3px);
+    box-shadow: var(--shadow);
+  }
+
+  .similar-card img { width: 100%; aspect-ratio: 460/215; object-fit: cover; display: block; }
+  .similar-card .info { padding: 0.75rem; }
+  .similar-card .name { font-weight: 600; font-size: 0.9rem; margin-bottom: 0.25rem; }
+  .similar-card .price { font-family: var(--font-display); font-size: 0.9rem; color: var(--accent); font-weight: 700; }
+
+  .can-i-run { margin-bottom: 2rem; }
+  .can-i-run-form { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .can-i-run-result { padding: 1rem; border-radius: var(--radius-sm); font-size: 0.9rem; }
+  .can-i-run-result.met { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); color: #22c55e; }
+  .can-i-run-result.unmet { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #ef4444; }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .info-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1.25rem;
+  }
+
+  .info-box h4 {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .info-box .value { font-size: 0.9rem; color: var(--text-dim); line-height: 1.6; }
+
+  .age-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.75rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+  }
+
+  @media (max-width: 768px) {
+    .game-header { grid-template-columns: 1fr; }
+    .purchase-card { position: static; }
+    .info-grid { grid-template-columns: 1fr; }
+    .hero-banner img { height: 250px; }
+  }
+</style>
+</head>
+<body>
+<nav></nav>
+
+<div id="loading-state">
+  <div class="breadcrumb"><div class="skeleton" style="height:14px;width:300px"></div></div>
+  <div class="hero-banner"><div class="skeleton" style="width:100%;height:400px"></div></div>
+  <div class="game-content">
+    <div class="game-header">
+      <div>
+        <div class="skeleton" style="height:32px;width:60%;margin-bottom:16px"></div>
+        <div class="skeleton" style="height:18px;width:40%;margin-bottom:24px"></div>
+        <div class="skeleton" style="height:80px;width:100%;margin-bottom:16px"></div>
+      </div>
+      <div class="skeleton" style="height:280px;border-radius:12px"></div>
+    </div>
+  </div>
+</div>
+
+<div id="game-page" style="display:none">
+  <div class="breadcrumb" id="breadcrumb"></div>
+  <div class="hero-banner" id="hero-banner"></div>
+  <div class="game-content">
+    <div class="game-header">
+      <div class="game-info" id="game-info"></div>
+      <div class="purchase-card" id="purchase-card"></div>
+    </div>
+    <div class="trailers-section" id="trailers-section"></div>
+    <div id="screenshots-section"></div>
+    <div class="info-grid" id="info-grid"></div>
+    <div id="requirements-section"></div>
+    <div id="can-i-run-section"></div>
+    <div id="similar-section"></div>
+  </div>
+</div>
+
+<div id="not-found" style="display:none;text-align:center;padding:8rem 2rem">
+  <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1"><circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+  <h2 style="margin:1rem 0 0.5rem;color:var(--text-dim)">Game not found</h2>
+  <p style="color:var(--text-muted);margin-bottom:1.5rem">The game you're looking for doesn't exist or has been removed.</p>
+  <a href="market.html" class="btn btn-primary">Back to Marketplace</a>
+</div>
+
+<script src="app.js"></script>
+<script>
+let currentGame = null;
+let activeTrailer = 0;
+
+async function init() {
+  await loadGamesDB();
+  const params = new URLSearchParams(window.location.search);
+  const appid = params.get('id');
+
+  if (!appid || !getGame(appid)) {
+    document.getElementById('loading-state').style.display = 'none';
+    document.getElementById('not-found').style.display = 'block';
+    document.title = 'KeyVault — Game Not Found';
+    return;
+  }
+
+  currentGame = getGame(appid);
+  addRecentlyViewed(appid);
+  document.title = `KeyVault — ${currentGame.name}`;
+
+  renderBreadcrumb();
+  renderHero();
+  renderGameInfo();
+  renderPurchaseCard();
+  renderTrailers();
+  renderScreenshots();
+  renderInfoGrid();
+  renderRequirements();
+  renderCanIRun();
+  renderSimilar();
+
+  document.getElementById('loading-state').style.display = 'none';
+  document.getElementById('game-page').style.display = 'block';
+}
+
+function renderBreadcrumb() {
+  const genre = currentGame.genres?.[0] || 'Games';
+  document.getElementById('breadcrumb').innerHTML = `
+    <a href="market.html">Marketplace</a>
+    <span class="sep">/</span>
+    <a href="market.html?genre=${encodeURIComponent(genre)}">${esc(genre)}</a>
+    <span class="sep">/</span>
+    <span style="color:var(--text)">${esc(currentGame.name)}</span>
+  `;
+}
+
+function renderHero() {
+  document.getElementById('hero-banner').innerHTML = `
+    <img src="${getHeaderUrl(currentGame.appid)}" alt="${esc(currentGame.name)}"
+      onerror="this.style.background='var(--bg-input)';this.style.height='250px'">
+  `;
+}
+
+function renderGameInfo() {
+  const ratingClass = (currentGame.metacritic || 0) >= 75 ? 'high' : (currentGame.metacritic || 0) >= 50 ? 'mid' : 'low';
+  const tags = (currentGame.genres || []).map(g =>
+    `<a href="market.html?genre=${encodeURIComponent(g)}" class="tag">${esc(g)}</a>`
+  ).join('') + (currentGame.tags || []).slice(0, 3).map(t =>
+    `<span class="tag">${esc(t)}</span>`
+  ).join('');
+
+  document.getElementById('game-info').innerHTML = `
+    <h1>${esc(currentGame.name)}</h1>
+    <div class="game-meta-row">
+      ${currentGame.metacritic ? `<span class="rating-badge ${ratingClass}">Metacritic ${currentGame.metacritic}</span>` : ''}
+      ${currentGame.ageRating ? `<span class="age-badge">${ICONS.shield} ${esc(currentGame.ageRating)}</span>` : ''}
+    </div>
+    <div class="game-developers">
+      ${currentGame.developer ? `By <a href="market.html?search=${encodeURIComponent(currentGame.developer)}">${esc(currentGame.developer)}</a>` : ''}
+      ${currentGame.publisher && currentGame.publisher !== currentGame.developer ? ` · ${esc(currentGame.publisher)}` : ''}
+    </div>
+    <div class="game-release">
+      ${formatDate(currentGame.releaseDate)} · <span style="color:var(--accent)">${esc(timeAgo(currentGame.releaseDate))}</span>
+    </div>
+    <div class="game-meta-row">${tags}</div>
+    <div class="game-description" id="game-desc">${esc(currentGame.description)}</div>
+    <button class="read-more-btn" onclick="toggleDesc()">Read more</button>
+    <div class="game-actions">
+      <button class="btn btn-secondary" onclick="shareGame()">${ICONS.share} Share</button>
+      <button class="btn btn-secondary" id="wishlist-btn" onclick="toggleWishlistBtn()"></button>
+    </div>
+  `;
+  updateWishlistBtn();
+}
+
+function toggleDesc() {
+  const desc = document.getElementById('game-desc');
+  const btn = document.querySelector('.read-more-btn');
+  desc.classList.toggle('expanded');
+  btn.textContent = desc.classList.contains('expanded') ? 'Show less' : 'Read more';
+}
+
+function updateWishlistBtn() {
+  const w = getWishlist();
+  const btn = document.getElementById('wishlist-btn');
+  if (!btn) return;
+  const isWished = w.has(String(currentGame.appid));
+  btn.innerHTML = `${isWished ? ICONS.heartFill : ICONS.heart} ${isWished ? 'Wishlisted' : 'Wishlist'}`;
+}
+
+function toggleWishlistBtn() {
+  toggleWishlist(currentGame.appid);
+  updateWishlistBtn();
+}
+
+function shareGame() {
+  const url = window.location.href;
+  navigator.clipboard.writeText(url).then(() => showToast('Link copied!')).catch(() => showToast('Failed to copy', 'error'));
+}
+
+function renderPurchaseCard() {
+  const owned = ownsKey(currentGame.name);
+  const inCart = getCart().some(c => String(c.appid) === String(currentGame.appid));
+
+  document.getElementById('purchase-card').innerHTML = `
+    ${owned ? `<div class="owned-badge">${ICONS.check} You own this key</div>` : ''}
+    <div class="price-row">
+      <span class="current-price">${formatPrice(currentGame.price)}</span>
+      ${currentGame.discount ? `<span class="discount-badge">-${currentGame.discount}%</span>` : ''}
+    </div>
+    ${currentGame.originalPrice && currentGame.discount ? `<div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem;text-decoration:line-through">${formatPrice(currentGame.originalPrice)}</div>` : ''}
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:0.85rem;font-size:1rem;margin-bottom:0.75rem"
+      onclick="buyFromDetail()" ${owned ? 'disabled style="width:100%;justify-content:center;padding:0.85rem;font-size:1rem;margin-bottom:0.75rem;opacity:0.5;pointer-events:none"' : ''}>
+      ${owned ? 'Already Owned' : inCart ? 'In Cart' : 'Add to Cart'}
+    </button>
+    <div class="demo-note">DEMO CHECKOUT — No real charge will occur</div>
+  `;
+}
+
+function buyFromDetail() {
+  if (addToCart(currentGame.appid, currentGame)) {
+    renderPurchaseCard();
+  }
+}
+
+function renderTrailers() {
+  const trailers = currentGame.trailers || [];
+  if (trailers.length === 0) {
+    document.getElementById('trailers-section').style.display = 'none';
+    return;
+  }
+
+  const tabs = trailers.map((t, i) =>
+    `<button class="trailer-tab ${i === activeTrailer ? 'active' : ''}" onclick="switchTrailer(${i})">${esc(t.label || `Trailer ${i+1}`)}</button>`
+  ).join('');
+
+  document.getElementById('trailers-section').innerHTML = `
+    <div class="section-title">${ICONS.play} Trailers</div>
+    <div class="trailer-tabs">${tabs}</div>
+    <div class="trailer-embed" id="trailer-container">
+      <div class="trailer-thumb" id="trailer-thumb" style="background-image:url(${getYouTubeThumbnail(trailers[activeTrailer].id)})" onclick="playTrailer()">
+        <div class="play-btn">${ICONS.play}</div>
+      </div>
+    </div>
+  `;
+}
+
+function switchTrailer(idx) {
+  activeTrailer = idx;
+  renderTrailers();
+}
+
+function playTrailer() {
+  const trailer = currentGame.trailers[activeTrailer];
+  if (!trailer) return;
+  document.getElementById('trailer-container').innerHTML = `
+    <iframe src="https://www.youtube.com/embed/${trailer.id}?autoplay=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+  `;
+}
+
+function renderScreenshots() {
+  const section = document.getElementById('screenshots-section');
+  section.innerHTML = `
+    <div class="section-title">Screenshots</div>
+    <div class="screenshots-gallery" id="ss-gallery">
+      ${[1,2,3,4,5,6].map(i => `
+        <img src="${getHeaderUrl(currentGame.appid)}" alt="Screenshot ${i}"
+          style="filter:hue-rotate(${i*40}deg) brightness(${0.8+i*0.05})"
+          onclick="openLightbox(this.src)" loading="lazy">
+      `).join('')}
+    </div>
+  `;
+}
+
+function openLightbox(src) {
+  const lb = document.createElement('div');
+  lb.className = 'lightbox';
+  lb.innerHTML = `<img src="${src}" alt="Screenshot">`;
+  lb.onclick = () => lb.remove();
+  document.body.appendChild(lb);
+}
+
+function renderInfoGrid() {
+  document.getElementById('info-grid').innerHTML = `
+    <div class="info-box">
+      <h4>Languages</h4>
+      <div class="value">${(currentGame.languages || ['English']).join(', ')}</div>
+    </div>
+    <div class="info-box">
+      <h4>Age Rating</h4>
+      <div class="value">${esc(currentGame.ageRating || 'Not Rated')}</div>
+    </div>
+    <div class="info-box">
+      <h4>Release Date</h4>
+      <div class="value">${formatDate(currentGame.releaseDate)}<br><span style="color:var(--accent);font-size:0.8rem">${esc(timeAgo(currentGame.releaseDate))}</span></div>
+    </div>
+    <div class="info-box">
+      <h4>Developer</h4>
+      <div class="value">${esc(currentGame.developer || 'Unknown')}</div>
+    </div>
+  `;
+}
+
+function renderRequirements() {
+  const reqs = document.getElementById('requirements-section');
+  if (!currentGame.minReqs) {
+    reqs.innerHTML = `
+      <div class="section-title">${ICONS.monitor} System Requirements</div>
+      <div style="padding:2rem;text-align:center;color:var(--text-muted);background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm)">
+        System requirements not available for this game.
+      </div>`;
+    return;
+  }
+
+  const rows = [
+    ['OS', currentGame.minReqs.os, currentGame.recReqs?.os],
+    ['CPU', currentGame.minReqs.cpu, currentGame.recReqs?.cpu],
+    ['RAM', currentGame.minReqs.ram, currentGame.recReqs?.ram],
+    ['GPU', currentGame.minReqs.gpu, currentGame.recReqs?.gpu],
+    ['Storage', currentGame.minReqs.storage, currentGame.recReqs?.storage],
+    ['DirectX', currentGame.minReqs.directx, currentGame.recReqs?.directx],
+  ];
+
+  const icons = { OS: ICONS.monitor, CPU: ICONS.cpu, RAM: ICONS.cpu, GPU: ICONS.monitor, Storage: ICONS.harddrive, DirectX: ICONS.monitor };
+
+  reqs.innerHTML = `
+    <div class="section-title">${ICONS.monitor} System Requirements</div>
+    <table class="reqs-table">
+      <thead><tr><th></th><th>Minimum</th><th>Recommended</th></tr></thead>
+      <tbody>
+        ${rows.map(([label, min, rec]) => `
+          <tr>
+            <td>${icons[label] || ''} ${label}</td>
+            <td class="min-col">${esc(min || '—')}</td>
+            <td class="rec-col">${esc(rec || '—')}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderCanIRun() {
+  const section = document.getElementById('can-i-run-section');
+  if (!currentGame.minReqs) { section.style.display = 'none'; return; }
+
+  section.innerHTML = `
+    <div class="can-i-run">
+      <div class="section-title">${ICONS.cpu} Can I Run It?</div>
+      <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem">Enter your specs manually to compare (browser-based, no hardware detection).</p>
+      <div class="can-i-run-form">
+        <input class="input" id="my-cpu" placeholder="Your CPU (e.g. i5-9400)" style="max-width:200px">
+        <input class="input" id="my-ram" placeholder="RAM in GB (e.g. 16)" style="max-width:150px">
+        <input class="input" id="my-gpu" placeholder="Your GPU (e.g. GTX 1060)" style="max-width:200px">
+        <button class="btn btn-primary" onclick="checkSpecs()">Check</button>
+      </div>
+      <div id="can-i-run-result"></div>
+    </div>
+  `;
+}
+
+function checkSpecs() {
+  const cpu = document.getElementById('my-cpu').value.trim().toLowerCase();
+  const ram = parseInt(document.getElementById('my-ram').value);
+  const gpu = document.getElementById('my-gpu').value.trim().toLowerCase();
+  const result = document.getElementById('can-i-run-result');
+
+  if (!cpu && !ram && !gpu) {
+    result.innerHTML = '<div class="can-i-run-result unmet">Please enter at least one spec to compare.</div>';
+    return;
+  }
+
+  let meets = true;
+  let notes = [];
+
+  if (ram && currentGame.minReqs?.ram) {
+    const minRam = parseInt(currentGame.minReqs.ram);
+    if (ram < minRam) { meets = false; notes.push(`Your ${ram}GB RAM is below minimum ${minRam}GB`); }
+  }
+
+  result.innerHTML = `
+    <div class="can-i-run-result ${meets ? 'met' : 'unmet'}">
+      ${meets ? 'Your specs likely meet or exceed the minimum requirements!' : 'Your specs may not meet the minimum requirements.'}
+      ${notes.length ? '<br><br>' + notes.join('<br>') : ''}
+      <br><span style="font-size:0.8rem;opacity:0.8">This is an estimate. Check Steam for detailed requirements.</span>
+    </div>
+  `;
+}
+
+function renderSimilar() {
+  const similar = getSimilarGames(currentGame.appid, 6);
+  if (similar.length === 0) { document.getElementById('similar-section').style.display = 'none'; return; }
+
+  document.getElementById('similar-section').innerHTML = `
+    <div class="section-title">Similar Games</div>
+    <div class="similar-grid">
+      ${similar.map(g => `
+        <a href="game.html?id=${g.appid}" class="similar-card">
+          <img src="${getHeaderUrl(g.appid)}" alt="${esc(g.name)}" loading="lazy"
+            onerror="this.style.background='var(--bg-input)'">
+          <div class="info">
+            <div class="name">${esc(g.name)}</div>
+            <div class="price">${formatPrice(g.price)}</div>
+          </div>
+        </a>
+      `).join('')}
+    </div>
+  `;
+}
+
+init();
+</script>
+</body>
+</html>
